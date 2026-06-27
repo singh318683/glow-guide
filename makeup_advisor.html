@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glow Guide — AI Makeup Advisor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --blush: #E8B4B8;
+    --rose: #C2757B;
+    --deep: #3B1F22;
+    --warm: #F7EDE8;
+    --gold: #C9A87C;
+    --muted: #9B7B7E;
+    --surface: #FDF8F6;
+    --white: #FFFFFF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--deep);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.5rem 2.5rem;
+    background: var(--white);
+    border-bottom: 1px solid rgba(200,165,140,0.2);
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--deep);
+  }
+  .logo span { color: var(--rose); font-style: italic; }
+
+  .tagline {
+    font-size: 0.75rem;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* Main layout */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+  }
+
+  .hero-text {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+  .hero-text h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 5vw, 3.5rem);
+    font-weight: 300;
+    line-height: 1.2;
+    color: var(--deep);
+    margin-bottom: 0.8rem;
+  }
+  .hero-text h1 em {
+    font-style: italic;
+    color: var(--rose);
+  }
+  .hero-text p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 300;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Two-column layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* Upload panel */
+  .upload-panel {
+    background: var(--white);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 20px rgba(59,31,34,0.06);
+  }
+
+  .panel-label {
+    padding: 1rem 1.4rem;
+    background: var(--warm);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 1px solid rgba(200,165,140,0.15);
+  }
+
+  .drop-zone {
+    padding: 2rem;
+    cursor: pointer;
+  }
+
+  .drop-inner {
+    border: 1.5px dashed var(--blush);
+    border-radius: 12px;
+    padding: 3rem 1.5rem;
+    text-align: center;
+    transition: all 0.2s ease;
+    background: rgba(232,180,184,0.04);
+  }
+  .drop-inner:hover, .drop-inner.dragging {
+    border-color: var(--rose);
+    background: rgba(232,180,184,0.1);
+  }
+
+  .drop-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--warm);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1rem;
+  }
+  .drop-icon svg { width: 22px; height: 22px; stroke: var(--rose); fill: none; }
+
+  .drop-inner h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--deep);
+    margin-bottom: 0.3rem;
+  }
+  .drop-inner p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  .browse-btn {
+    display: inline-block;
+    margin-top: 1.2rem;
+    padding: 0.55rem 1.4rem;
+    background: var(--deep);
+    color: var(--white);
+    border-radius: 100px;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .browse-btn:hover { background: var(--rose); }
+
+  #fileInput { display: none; }
+
+  /* Preview */
+  .preview-area {
+    display: none;
+    padding: 1.5rem;
+  }
+  .preview-area img {
+    width: 100%;
+    border-radius: 10px;
+    object-fit: cover;
+    max-height: 320px;
+    display: block;
+  }
+  .preview-actions {
+    display: flex;
+    gap: 0.8rem;
+    margin-top: 1rem;
+  }
+  .btn-primary {
+    flex: 1;
+    padding: 0.7rem;
+    background: var(--deep);
+    color: var(--white);
+    border: none;
+    border-radius: 100px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .btn-primary:hover { background: var(--rose); }
+  .btn-secondary {
+    padding: 0.7rem 1.2rem;
+    background: var(--warm);
+    color: var(--muted);
+    border: none;
+    border-radius: 100px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .btn-secondary:hover { background: var(--blush); color: var(--deep); }
+
+  /* Results panel */
+  .results-panel {
+    background: var(--white);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 20px rgba(59,31,34,0.06);
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .results-inner {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+  }
+
+  .empty-state {
+    text-align: center;
+  }
+  .empty-state svg {
+    width: 56px;
+    height: 56px;
+    stroke: var(--blush);
+    fill: none;
+    margin-bottom: 1rem;
+    opacity: 0.6;
+  }
+  .empty-state h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-weight: 300;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+  .empty-state p {
+    font-size: 0.8rem;
+    color: var(--blush);
+    font-weight: 300;
+  }
+
+  /* Loading */
+  .loading-state {
+    display: none;
+    text-align: center;
+  }
+  .pulse-ring {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2px solid var(--blush);
+    border-top-color: var(--rose);
+    animation: spin 1s linear infinite;
+    margin: 0 auto 1.2rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-state p {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  /* Results content */
+  .results-content {
+    display: none;
+    padding: 1.8rem;
+    overflow-y: auto;
+  }
+
+  .result-section {
+    margin-bottom: 1.8rem;
+  }
+
+  .section-eyebrow {
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--deep);
+    margin-bottom: 0.7rem;
+    line-height: 1.3;
+  }
+
+  .skin-analysis {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.2rem;
+  }
+  .tag {
+    padding: 0.3rem 0.85rem;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background: var(--warm);
+    color: var(--deep);
+  }
+  .tag.highlight { background: rgba(194,117,123,0.12); color: var(--rose); }
+
+  .recommendation-cards {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  .rec-card {
+    padding: 1rem 1.2rem;
+    border-radius: 10px;
+    border: 1px solid rgba(200,165,140,0.2);
+    background: var(--surface);
+  }
+  .rec-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.4rem;
+  }
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .rec-card-title {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--deep);
+  }
+  .rec-card-body {
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.6;
+    padding-left: 1.7rem;
+  }
+
+  .divider {
+    height: 1px;
+    background: rgba(200,165,140,0.15);
+    margin: 1.4rem 0;
+  }
+
+  .pro-tip {
+    background: linear-gradient(135deg, rgba(201,168,124,0.1), rgba(232,180,184,0.1));
+    border-left: 2px solid var(--gold);
+    padding: 0.9rem 1.1rem;
+    border-radius: 0 8px 8px 0;
+  }
+  .pro-tip p {
+    font-size: 0.82rem;
+    color: var(--deep);
+    line-height: 1.65;
+    font-weight: 300;
+  }
+  .pro-tip strong {
+    font-weight: 500;
+    color: var(--gold);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 2.5rem;
+    font-size: 0.75rem;
+    color: var(--blush);
+    font-weight: 300;
+  }
+
+  @media (max-width: 720px) {
+    .workspace { grid-template-columns: 1fr; }
+    header { padding: 1.2rem 1.5rem; }
+    main { padding: 2rem 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Glow <span>Guide</span></div>
+  <div class="tagline">AI Makeup Advisor</div>
+</header>
+
+<main>
+  <div class="hero-text">
+    <h1>Your face, your<br><em>perfect palette</em></h1>
+    <p>Upload a photo and receive personalized makeup suggestions tailored to your skin tone, features, and undertones.</p>
+  </div>
+
+  <div class="workspace">
+    <!-- Upload Panel -->
+    <div class="upload-panel">
+      <div class="panel-label">Your Photo</div>
+
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-inner" id="dropInner">
+          <div class="drop-icon">
+            <svg viewBox="0 0 24 24" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+          </div>
+          <h3>Drop your photo here</h3>
+          <p>Best results with a well-lit, front-facing photo</p>
+          <div class="browse-btn" onclick="document.getElementById('fileInput').click()">Browse files</div>
+          <input type="file" id="fileInput" accept="image/*">
+        </div>
+      </div>
+
+      <div class="preview-area" id="previewArea">
+        <img id="previewImg" src="" alt="Your photo">
+        <div class="preview-actions">
+          <button class="btn-primary" id="analyzeBtn" onclick="analyzePhoto()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            Analyze & suggest looks
+          </button>
+          <button class="btn-secondary" onclick="resetUpload()">Change</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-panel">
+      <div class="panel-label">Makeup Recommendations</div>
+
+      <div class="results-inner">
+        <div class="empty-state" id="emptyState">
+          <svg viewBox="0 0 24 24" stroke-width="1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42"/>
+          </svg>
+          <h3>Your look awaits</h3>
+          <p>Upload a photo to get started</p>
+        </div>
+
+        <div class="loading-state" id="loadingState">
+          <div class="pulse-ring"></div>
+          <p>Reading your features…</p>
+        </div>
+      </div>
+
+      <div class="results-content" id="resultsContent">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Powered by Claude AI &nbsp;·&nbsp; Results are suggestions only — your style, your choice.</footer>
+
+<script>
+  let uploadedImageBase64 = null;
+
+  // Drag and drop
+  const dropZone = document.getElementById('dropZone');
+  const dropInner = document.getElementById('dropInner');
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropInner.classList.add('dragging'); });
+  dropZone.addEventListener('dragleave', () => dropInner.classList.remove('dragging'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropInner.classList.remove('dragging');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) handleFile(file);
+  });
+
+  document.getElementById('fileInput').addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  function handleFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      uploadedImageBase64 = dataUrl.split(',')[1];
+      document.getElementById('previewImg').src = dataUrl;
+      document.getElementById('dropZone').style.display = 'none';
+      document.getElementById('previewArea').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetUpload() {
+    uploadedImageBase64 = null;
+    document.getElementById('previewArea').style.display = 'none';
+    document.getElementById('dropZone').style.display = 'block';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('emptyState').style.display = 'block';
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('resultsContent').style.display = 'none';
+    const ri = document.querySelector('.results-inner');
+    ri.style.display = 'flex';
+  }
+
+  async function analyzePhoto() {
+    if (!uploadedImageBase64) return;
+
+    const ri = document.querySelector('.results-inner');
+    ri.style.display = 'flex';
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('resultsContent').style.display = 'none';
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              {
+                type: 'image',
+                source: { type: 'base64', media_type: 'image/jpeg', data: uploadedImageBase64 }
+              },
+              {
+                type: 'text',
+                text: `You are an expert makeup artist and beauty consultant. Analyze this face photo carefully and return ONLY a valid JSON object (no markdown, no extra text) with the following structure:
+{
+  "skinTone": "short description of skin tone (e.g. Fair with warm undertones)",
+  "undertone": "Warm / Cool / Neutral",
+  "faceFeatures": ["feature1", "feature2", "feature3"],
+  "skinType": "Oily / Dry / Combination / Normal (infer from appearance)",
+  "tags": ["tag1", "tag2", "tag3", "tag4"],
+  "recommendations": [
+    {
+      "category": "Foundation",
+      "color": "#hex color matching skin",
+      "suggestion": "specific product type and shade direction"
+    },
+    {
+      "category": "Blush",
+      "color": "#hex",
+      "suggestion": "specific suggestion"
+    },
+    {
+      "category": "Eyeshadow",
+      "color": "#hex",
+      "suggestion": "specific suggestion"
+    },
+    {
+      "category": "Lip Color",
+      "color": "#hex",
+      "suggestion": "specific suggestion"
+    },
+    {
+      "category": "Highlighter",
+      "color": "#hex",
+      "suggestion": "specific suggestion"
+    }
+  ],
+  "look": "Name of the overall suggested look (e.g. Dewy Natural Glow)",
+  "proTip": "One specific expert tip based on the face features visible in the photo"
+}
+
+Be specific and helpful. If the image is not a face, still return valid JSON but set skinTone to 'No face detected' and leave other fields with defaults.`
+              }
+            ]
+          }]
+        })
+      });
+
+      const data = await response.json();
+      const text = data.content.map(i => i.text || '').join('');
+      const clean = text.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(clean);
+      renderResults(result);
+    } catch (err) {
+      console.error(err);
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('emptyState').style.display = 'block';
+      document.getElementById('emptyState').innerHTML = `
+        <svg viewBox="0 0 24 24" stroke-width="1" fill="none" stroke="#E8B4B8">
+          <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 8v4m0 4h.01"/>
+        </svg>
+        <h3>Something went wrong</h3>
+        <p>Please try again with a clear face photo</p>
+      `;
+    }
+  }
+
+  function renderResults(r) {
+    document.getElementById('loadingState').style.display = 'none';
+    const ri = document.querySelector('.results-inner');
+    ri.style.display = 'none';
+
+    const cards = r.recommendations.map(rec => `
+      <div class="rec-card">
+        <div class="rec-card-header">
+          <div class="rec-dot" style="background: ${rec.color}; box-shadow: 0 0 0 2px rgba(0,0,0,0.06)"></div>
+          <div class="rec-card-title">${rec.category}</div>
+        </div>
+        <div class="rec-card-body">${rec.suggestion}</div>
+      </div>
+    `).join('');
+
+    const tags = r.tags.map((t, i) => `<span class="tag ${i < 2 ? 'highlight' : ''}">${t}</span>`).join('');
+
+    document.getElementById('resultsContent').innerHTML = `
+      <div class="result-section">
+        <div class="section-eyebrow">Skin Analysis</div>
+        <div class="section-title">${r.skinTone} · ${r.undertone} undertone</div>
+        <div class="skin-analysis">${tags}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="result-section">
+        <div class="section-eyebrow">Suggested Look</div>
+        <div class="section-title">${r.look}</div>
+        <div class="recommendation-cards">${cards}</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="pro-tip">
+        <p><strong>✦ Pro Tip</strong>${r.proTip}</p>
+      </div>
+    `;
+    document.getElementById('resultsContent').style.display = 'block';
+  }
+</script>
+</body>
+</html>
